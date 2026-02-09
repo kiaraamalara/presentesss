@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>Escolha de Presentes para Maria Alice 🎀</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background-color: #ffe6f2;
+      text-align: center;
+    }
+
+    header {
+      background-color: #ff99cc;
+      padding: 30px;
+      color: white;
+    }
+
+    .produtos {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .produto {
+      background-color: white;
+      border-radius: 15px;
+      width: 230px;
+      margin: 15px;
+      padding: 20px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      transition: transform 0.2s;
+    }
+
+    .produto:hover {
+      transform: translateY(-5px);
+    }
+
+    .produto h2 {
+      color: #ff66b2;
+      margin-top: 0;
+    }
+
+    button {
+      background-color: #ff66b2;
+      border: none;
+      padding: 10px 20px;
+      color: white;
+      border-radius: 20px;
+      cursor: pointer;
+      margin-top: 10px;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    button:disabled {
+      background-color: #ccc;
+      cursor: not-allowed;
+    }
+
+    button:hover:not(:disabled) {
+      background-color: #ff3385;
+    }
+
+    .contador {
+      color: #777;
+      font-size: 14px;
+      margin-top: 8px;
+    }
+
+    .ja-escolhido {
+      color: #ff66b2;
+      font-weight: bold;
+      margin-top: 8px;
+      font-size: 13px;
+    }
+
+    footer {
+      background-color: #ff99cc;
+      color: white;
+      padding: 15px;
+      margin-top: 20px;
+    }
+
+    .loading {
+      color: #ff66b2;
+      padding: 20px;
+      font-size: 18px;
+    }
+
+    .nome-input {
+      background-color: white;
+      padding: 20px;
+      margin: 20px auto;
+      max-width: 400px;
+      border-radius: 15px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+
+    .nome-input input {
+      padding: 10px;
+      border: 2px solid #ff99cc;
+      border-radius: 10px;
+      font-size: 16px;
+      width: 70%;
+      margin-right: 10px;
+    }
+
+    .nome-input button {
+      padding: 10px 20px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1>🎀 Escolha de Presentes para Maria Alice 🎀</h1>
+    <p>Cada presente pode ser escolhido por até 5 pessoas</p>
+  </header>
+
+  <div class="nome-input" id="nomeSection">
+    <h3 style="color: #ff66b2;">Digite seu nome para começar:</h3>
+    <input type="text" id="nomeUsuario" placeholder="Seu nome" />
+    <button onclick="salvarNome()">Confirmar</button>
+  </div>
+
+  <div class="loading" id="loading" style="display: none;">
+    Carregando presentes...
+  </div>
+
+  <section class="produtos" id="produtosSection" style="display: none;">
+  </section>
+
+  <footer>
+    <p>💝 Escolha de Presentes para Maria Alice 💝</p>
+  </footer>
+
+  <script>
+    const LIMITE = 5;
+    let nomeAtual = '';
+    
+    const presentes = [
+      { id: 'perfume', nome: 'Perfume' },
+      { id: 'roupas', nome: 'Roupas' },
+      { id: 'skincare', nome: 'Produtos de Skincare' },
+      { id: 'cabelo', nome: 'Produto de Cabelo' },
+      { id: 'bodysplash', nome: 'Body Splash' },
+      { id: 'maquiagem', nome: 'Maquiagem' },
+      { id: 'livro', nome: 'Livro' }
+    ];
+
+    function salvarNome() {
+      const input = document.getElementById('nomeUsuario');
+      const nome = input.value.trim();
+      
+      if (!nome) {
+        alert('❌ Por favor, digite seu nome!');
+        return;
+      }
+      
+      nomeAtual = nome;
+      document.getElementById('nomeSection').style.display = 'none';
+      carregarPresentes();
+    }
+
+    async function carregarPresentes() {
+      document.getElementById('loading').style.display = 'block';
+      
+      const section = document.getElementById('produtosSection');
+      section.innerHTML = '';
+      
+      for (const presente of presentes) {
+        const div = document.createElement('div');
+        div.className = 'produto';
+        div.id = `produto-${presente.id}`;
+        
+        const h2 = document.createElement('h2');
+        h2.textContent = presente.nome;
+        
+        const button = document.createElement('button');
+        button.textContent = 'Escolher';
+        button.onclick = () => escolher(presente.id);
+        
+        const contador = document.createElement('div');
+        contador.className = 'contador';
+        contador.id = `contador-${presente.id}`;
+        
+        const jaEscolhido = document.createElement('div');
+        jaEscolhido.className = 'ja-escolhido';
+        jaEscolhido.id = `status-${presente.id}`;
+        
+        div.appendChild(h2);
+        div.appendChild(button);
+        div.appendChild(contador);
+        div.appendChild(jaEscolhido);
+        
+        section.appendChild(div);
+      }
+      
+      await atualizarTodos();
+      
+      document.getElementById('loading').style.display = 'none';
+      section.style.display = 'flex';
+    }
+
+    async function atualizarTodos() {
+      for (const presente of presentes) {
+        await atualizarPresente(presente.id);
+      }
+    }
+
+    async function atualizarPresente(item) {
+      try {
+        const result = await window.storage.get(`presente-${item}`, true);
+        const data = result ? JSON.parse(result.value) : { pessoas: [], contagem: 0 };
+        
+        const contador = document.getElementById(`contador-${item}`);
+        const status = document.getElementById(`status-${item}`);
+        const button = document.getElementById(`produto-${item}`)?.querySelector('button');
+        
+        if (contador) {
+          contador.textContent = `${data.contagem} de 5 pessoas já escolheram`;
+        }
+        
+        if (status && button) {
+          if (data.pessoas.includes(nomeAtual)) {
+            status.textContent = '✓ Você já escolheu este presente';
+            button.disabled = true;
+            button.textContent = 'Já escolhido';
+          } else if (data.contagem >= LIMITE) {
+            status.textContent = '';
+            button.disabled = true;
+            button.textContent = 'Esgotado';
+          } else {
+            status.textContent = '';
+            button.disabled = false;
+            button.textContent = 'Escolher';
+          }
+        }
+      } catch (error) {
+        console.log('Presente ainda não escolhido por ninguém');
+      }
+    }
+
+    async function escolher(item) {
+      try {
+        let data = { pessoas: [], contagem: 0 };
+        
+        try {
+          const result = await window.storage.get(`presente-${item}`, true);
+          if (result) {
+            data = JSON.parse(result.value);
+          }
+        } catch (e) {
+          // Primeira vez escolhendo este presente
+        }
+        
+        if (data.pessoas.includes(nomeAtual)) {
+          alert('❌ Você já escolheu este presente!');
+          return;
+        }
+        
+        if (data.contagem >= LIMITE) {
+          alert('❌ Este presente já atingiu o limite de 5 pessoas');
+          return;
+        }
+        
+        data.pessoas.push(nomeAtual);
+        data.contagem = data.pessoas.length;
+        
+        await window.storage.set(`presente-${item}`, JSON.stringify(data), true);
+        
+        alert(`✓ Presente escolhido com sucesso para Maria Alice!\n\nVocê escolheu: ${presentes.find(p => p.id === item).nome}`);
+        
+        await atualizarPresente(item);
+        
+      } catch (error) {
+        alert('❌ Erro ao escolher presente. Tente novamente.');
+        console.error(error);
+      }
+    }
+
+    // Atualizar a cada 3 segundos para ver escolhas de outros usuários
+    setInterval(atualizarTodos, 3000);
+  </script>
+
+</body>
+</html>
